@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BulkTrack — Your Daily Meal Plan</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0e0f0e;
+    --surface: #161817;
+    --surface2: #1e201f;
+    --border: #2a2d2b;
+    --accent: #b8f542;
+    --accent2: #42f5a7;
+    --text: #e8ebe8;
+    --muted: #7a8078;
+    --danger: #f54242;
+    --warning: #f5a742;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'DM Mono', monospace;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 0 0 80px;
+  }
+  header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 20px 20px 16px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .header-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 14px;
+  }
+  .app-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 22px;
+    font-weight: 800;
+    color: var(--accent);
+    letter-spacing: -0.5px;
+  }
+  .app-sub {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 2px;
+    letter-spacing: 0.05em;
+  }
+  .day-badge {
+    background: var(--accent);
+    color: #0e0f0e;
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 12px;
+    padding: 4px 12px;
+    border-radius: 20px;
+    letter-spacing: 0.05em;
+  }
+  .progress-bar-wrap {
+    background: var(--border);
+    border-radius: 4px;
+    height: 6px;
+    overflow: hidden;
+    margin-bottom: 10px;
+  }
+  .progress-bar-fill {
+    height: 100%;
+    background: var(--accent);
+    border-radius: 4px;
+    transition: width 0.4s ease;
+  }
+  .progress-bar-fill.over { background: var(--warning); }
+  .macro-pills {
+    display: flex;
+    gap: 8px;
+    font-size: 11px;
+    flex-wrap: wrap;
+  }
+  .pill {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 3px 10px;
+    color: var(--muted);
+  }
+  .pill span { color: var(--text); font-weight: 500; }
+  .pill.accent { border-color: var(--accent); color: var(--accent); }
+  .pill.accent span { color: var(--accent); }
+
+  .day-nav {
+    display: flex;
+    gap: 6px;
+    padding: 14px 20px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    border-bottom: 1px solid var(--border);
+  }
+  .day-nav::-webkit-scrollbar { display: none; }
+  .day-btn {
+    flex-shrink: 0;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 6px 14px;
+    font-family: 'Syne', sans-serif;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .day-btn.active {
+    background: var(--accent);
+    color: #0e0f0e;
+    border-color: var(--accent);
+  }
+  .day-btn.completed {
+    border-color: var(--accent2);
+    color: var(--accent2);
+  }
+
+  .content { padding: 16px 20px; }
+
+  .meal-block {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    margin-bottom: 12px;
+    overflow: hidden;
+    transition: border-color 0.2s;
+  }
+  .meal-block.done { border-color: var(--accent); }
+  .meal-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 14px 16px 10px;
+    cursor: pointer;
+  }
+  .meal-name {
+    font-family: 'Syne', sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .meal-time {
+    font-size: 10px;
+    color: var(--muted);
+    margin-top: 2px;
+    letter-spacing: 0.05em;
+  }
+  .meal-kcal-badge {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--accent);
+    background: rgba(184,245,66,0.1);
+    border: 1px solid rgba(184,245,66,0.3);
+    padding: 3px 10px;
+    border-radius: 20px;
+  }
+  .meal-items { padding: 0 16px 14px; }
+  .food-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 0;
+    border-top: 1px solid var(--border);
+    cursor: pointer;
+    gap: 8px;
+    transition: opacity 0.2s;
+  }
+  .food-item.checked { opacity: 0.45; }
+  .food-left { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; }
+  .check-box {
+    width: 18px;
+    height: 18px;
+    border-radius: 4px;
+    border: 1.5px solid var(--border);
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+    background: transparent;
+  }
+  .food-item.checked .check-box {
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+  .check-mark {
+    width: 10px;
+    height: 10px;
+    display: none;
+  }
+  .food-item.checked .check-mark { display: block; }
+  .food-name-text {
+    font-size: 13px;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .food-qty-text {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 1px;
+  }
+  .food-macros-text {
+    font-size: 10px;
+    color: var(--muted);
+    text-align: right;
+    flex-shrink: 0;
+  }
+
+  .meal-done-btn {
+    margin: 4px 16px 14px;
+    width: calc(100% - 32px);
+    padding: 10px;
+    background: var(--surface2);
+    border: 1px dashed var(--border);
+    border-radius: 8px;
+    color: var(--muted);
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    cursor: pointer;
+    transition: all 0.2s;
+    letter-spacing: 0.03em;
+  }
+  .meal-done-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .meal-block.done .meal-done-btn {
+    background: rgba(184,245,66,0.08);
+    border-color: var(--accent);
+    border-style: solid;
+    color: var(--accent);
+  }
+
+  .daily-note {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 16px;
+    margin-bottom: 12px;
+  }
+  .note-label {
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 0.08em;
+    margin-bottom: 6px;
+    font-family: 'Syne', sans-serif;
+    font-weight: 600;
+  }
+  .note-text { font-size: 12px; color: var(--muted); line-height: 1.6; }
+  .note-text strong { color: var(--accent); font-weight: 500; }
+
+  .summary-strip {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  .summary-item {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 8px;
+    text-align: center;
+  }
+  .summary-val {
+    font-family: 'Syne', sans-serif;
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--accent);
+  }
+  .summary-lbl { font-size: 9px; color: var(--muted); margin-top: 2px; letter-spacing: 0.05em; }
+
+  .reset-btn {
+    display: block;
+    width: 100%;
+    padding: 10px;
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--muted);
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    cursor: pointer;
+    margin-top: 8px;
+    letter-spacing: 0.04em;
+    transition: all 0.2s;
+  }
+  .reset-btn:hover { border-color: var(--danger); color: var(--danger); }
+
+  .empty-state {
+    text-align: center;
+    padding: 40px 20px;
+    color: var(--muted);
+    font-size: 13px;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-top">
+    <div>
+      <div class="app-title">BULKTRACK</div>
+      <div class="app-sub">53KG → CLEAN BULK → 2,680 KCAL TARGET</div>
+    </div>
+    <div class="day-badge" id="todayBadge">MON</div>
+  </div>
+  <div class="progress-bar-wrap">
+    <div class="progress-bar-fill" id="mainProgressBar" style="width:0%"></div>
+  </div>
+  <div class="macro-pills">
+    <div class="pill accent">Calories: <span id="pillKcal">0</span> / 2,680</div>
+    <div class="pill">P: <span id="pillP">0</span>g</div>
+    <div class="pill">C: <span id="pillC">0</span>g</div>
+    <div class="pill">F: <span id="pillF">0</span>g</div>
+  </div>
+</header>
+
+<div class="day-nav" id="dayNav"></div>
+<div class="content" id="content"></div>
+
+<script>
+const DAYS = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+const TARGET_KCAL = 2680;
+
+const BREAKFAST = {
+  name: 'Breakfast',
+  time: '7:30 AM — post gym',
+  kcal: 530,
+  items: [
+    { name: 'Yogabar protein oats', qty: '50g', p:10, c:30, f:5, kcal:205 },
+    { name: 'Protein milk', qty: '450ml', p:30, c:22, f:9, kcal:290 },
+    { name: 'Peanut butter', qty: '20g', p:5, c:3, f:10, kcal:120 },
+  ]
+};
+
+const MEALS = {
+  'Mon': [
+    BREAKFAST,
+    { name: 'Lunch', time: '1:00 PM — pack from home', kcal: 570, items: [
+      { name: 'Rice (dry)', qty: '150g', p:10, c:116, f:1, kcal:539 },
+      { name: 'Cooked chicken', qty: '100g', p:27, c:0, f:4, kcal:140 },
+      { name: 'Cooking oil', qty: '5ml', p:0, c:0, f:5, kcal:45 },
+    ]},
+    { name: 'Evening snack', time: '5:00–5:30 PM', kcal: 475, items: [
+      { name: '3 egg omelette', qty: '3 eggs', p:18, c:1, f:15, kcal:215 },
+      { name: 'Boiled potato (from fridge)', qty: '1 medium ~150g', p:3, c:30, f:0, kcal:130 },
+      { name: 'Cooking oil', qty: '5ml', p:0, c:0, f:5, kcal:45 },
+    ]},
+    { name: 'Dinner', time: '7:00 PM', kcal: 660, items: [
+      { name: 'Rice (dry)', qty: '150g', p:10, c:116, f:1, kcal:539 },
+      { name: 'Cooked chicken', qty: '60g', p:16, c:0, f:2, kcal:90 },
+      { name: '2 eggs', qty: '2 eggs', p:12, c:1, f:10, kcal:143 },
+      { name: 'Cooking oil', qty: '5ml', p:0, c:0, f:5, kcal:45 },
+    ]},
+  ],
+  'Tue': null,
+  'Wed': null,
+  'Thu': [
+    BREAKFAST,
+    { name: 'Lunch', time: '1:00 PM — pack from home', kcal: 700, items: [
+      { name: 'Rice (dry)', qty: '150g', p:10, c:116, f:1, kcal:539 },
+      { name: 'Soya chunks (dry)', qty: '50g', p:25, c:17, f:1, kcal:180 },
+      { name: '2 eggs', qty: '2 eggs', p:12, c:1, f:10, kcal:143 },
+      { name: 'Cooking oil', qty: '5ml', p:0, c:0, f:5, kcal:45 },
+    ]},
+    { name: 'Evening snack', time: '5:00–5:30 PM — no cooking', kcal: 300, items: [
+      { name: 'Roasted chana', qty: '50g', p:10, c:30, f:3, kcal:175 },
+      { name: 'Peanut butter', qty: '20g', p:5, c:3, f:10, kcal:120 },
+    ]},
+    { name: 'Dinner', time: '7:00 PM — dal from Wednesday', kcal: 890, items: [
+      { name: 'Rice (dry)', qty: '150g', p:10, c:116, f:1, kcal:539 },
+      { name: 'Dal (pre-cooked)', qty: '50g dry', p:12, c:28, f:1, kcal:170 },
+      { name: 'Boiled potato (from fridge)', qty: '1 medium ~150g', p:3, c:30, f:0, kcal:130 },
+      { name: '3 eggs', qty: '3 eggs', p:18, c:1, f:15, kcal:215 },
+      { name: 'Cooking oil', qty: '5ml', p:0, c:0, f:5, kcal:45 },
+    ]},
+  ],
+  'Fri': null,
+  'Sat': [
+    BREAKFAST,
+    { name: 'Lunch', time: '12:00 PM', kcal: 700, items: [
+      { name: 'Rice (dry)', qty: '150g', p:10, c:116, f:1, kcal:539 },
+      { name: 'Soya chunks (dry)', qty: '50g', p:25, c:17, f:1, kcal:180 },
+      { name: '2 eggs', qty: '2 eggs', p:12, c:1, f:10, kcal:143 },
+      { name: 'Cooking oil', qty: '5ml', p:0, c:0, f:5, kcal:45 },
+    ]},
+    { name: 'Evening snack', time: '5:00 PM', kcal: 475, items: [
+      { name: '3 egg omelette', qty: '3 eggs', p:18, c:1, f:15, kcal:215 },
+      { name: 'Boiled potato (from fridge)', qty: '1 medium ~150g', p:3, c:30, f:0, kcal:130 },
+      { name: 'Cooking oil', qty: '5ml', p:0, c:0, f:5, kcal:45 },
+    ]},
+    { name: 'Dinner', time: '7:00 PM', kcal: 890, items: [
+      { name: 'Rice (dry)', qty: '150g', p:10, c:116, f:1, kcal:539 },
+      { name: 'Dal (pre-cooked)', qty: '50g dry', p:12, c:28, f:1, kcal:170 },
+      { name: 'Boiled potato (from fridge)', qty: '1 medium ~150g', p:3, c:30, f:0, kcal:130 },
+      { name: '3 eggs', qty: '3 eggs', p:18, c:1, f:15, kcal:215 },
+      { name: 'Cooking oil', qty: '5ml', p:0, c:0, f:5, kcal:45 },
+    ]},
+  ],
+  'Sun': [
+    BREAKFAST,
+    { name: 'Cook & Prep Session', time: '10:00 AM — weekly reset', kcal: 0, items: [
+      { name: 'Cook 450g chicken (+ liver alt. weeks)', qty: 'lasts Mon–Wed', p:0, c:0, f:0, kcal:0 },
+      { name: 'Boil 4–5 potatoes', qty: 'lasts all week', p:0, c:0, f:0, kcal:0 },
+      { name: 'Cook dal batch (150g dry)', qty: 'lasts Thu–Sat', p:0, c:0, f:0, kcal:0 },
+      { name: 'Soak soya for tomorrow', qty: '50g', p:0, c:0, f:0, kcal:0 },
+    ]},
+    { name: 'Lunch + Dinner', time: 'Flexible — eat comfortably', kcal: 1500, items: [
+      { name: 'Rice + chicken + eggs', qty: 'normal portions', p:60, c:200, f:20, kcal:1200 },
+      { name: 'Besan chilla (use up besan)', qty: '2–3 chillas', p:12, c:40, f:6, kcal:260 },
+    ]},
+  ],
+};
+MEALS['Tue'] = JSON.parse(JSON.stringify(MEALS['Mon']));
+MEALS['Wed'] = JSON.parse(JSON.stringify(MEALS['Mon']));
+MEALS['Fri'] = JSON.parse(JSON.stringify(MEALS['Thu']));
+
+const NOTES = {
+  'Mon': '🐔 Chicken days. Use <strong>100g at lunch</strong> and <strong>~60g at dinner</strong>. Cook rice fresh each morning.',
+  'Tue': '🐔 Chicken days. Same as Monday. Check chicken is still good in fridge.',
+  'Wed': '🐔 Last chicken day. <strong>Cook dal batch this afternoon</strong> + boil potatoes for Thu–Sat.',
+  'Thu': '🌱 Soya + dal days. Dal from Wednesday. <strong>Squeeze lemon on dal</strong> for iron absorption.',
+  'Fri': '🌱 Soya + dal days. Dal from Wednesday. Almost weekend — keep going!',
+  'Sat': '🌱 Free afternoon — use it. Cook anything extra if needed. <strong>Besan chilla option today.</strong>',
+  'Sun': '🔄 <strong>Full reset day.</strong> Cook chicken, boil potatoes, cook dal. Eat comfortably. Prep = easy week ahead.',
+};
+
+let state = JSON.parse(localStorage.getItem('bulktrack') || '{}');
+let currentDay = DAYS[new Date().getDay() === 0 ? 6 : new Date().getDay() - 1];
+
+function saveState() {
+  localStorage.setItem('bulktrack', JSON.stringify(state));
+}
+
+function getChecked(day) {
+  return state[day] || {};
+}
+
+function toggleItem(day, mealIdx, itemIdx) {
+  if (!state[day]) state[day] = {};
+  const key = `${mealIdx}_${itemIdx}`;
+  state[day][key] = !state[day][key];
+  saveState();
+  render();
+}
+
+function toggleMealDone(day, mealIdx) {
+  if (!state[day]) state[day] = {};
+  const meal = getMeals(day)[mealIdx];
+  if (!meal) return;
+  const allChecked = meal.items.every((_, i) => state[day][`${mealIdx}_${i}`]);
+  meal.items.forEach((_, i) => {
+    state[day][`${mealIdx}_${i}`] = !allChecked;
+  });
+  saveState();
+  render();
+}
+
+function getMeals(day) { return MEALS[day] || []; }
+
+function calcMacros(day) {
+  const checked = getChecked(day);
+  let kcal = 0, p = 0, c = 0, f = 0;
+  getMeals(day).forEach((meal, mi) => {
+    meal.items.forEach((item, ii) => {
+      if (checked[`${mi}_${ii}`]) {
+        kcal += item.kcal; p += item.p; c += item.c; f += item.f;
+      }
+    });
+  });
+  return { kcal, p, c, f };
+}
+
+function isDayComplete(day) {
+  const meals = getMeals(day);
+  if (!meals.length) return false;
+  const checked = getChecked(day);
+  return meals.every((meal, mi) => meal.items.every((_, ii) => checked[`${mi}_${ii}`]));
+}
+
+function renderDayNav() {
+  const nav = document.getElementById('dayNav');
+  nav.innerHTML = DAYS.map(d => `
+    <button class="day-btn ${d === currentDay ? 'active' : ''} ${isDayComplete(d) ? 'completed' : ''}"
+      onclick="switchDay('${d}')">${d.toUpperCase()}</button>
+  `).join('');
+}
+
+function renderHeader() {
+  const { kcal, p, c, f } = calcMacros(currentDay);
+  const pct = Math.min((kcal / TARGET_KCAL) * 100, 100);
+  document.getElementById('todayBadge').textContent = currentDay.toUpperCase();
+  document.getElementById('mainProgressBar').style.width = pct + '%';
+  document.getElementById('mainProgressBar').className = 'progress-bar-fill' + (kcal > TARGET_KCAL + 200 ? ' over' : '');
+  document.getElementById('pillKcal').textContent = kcal;
+  document.getElementById('pillP').textContent = p;
+  document.getElementById('pillC').textContent = c;
+  document.getElementById('pillF').textContent = f;
+}
+
+function renderContent() {
+  const meals = getMeals(currentDay);
+  const checked = getChecked(currentDay);
+  const { kcal, p, c, f } = calcMacros(currentDay);
+  const totalKcal = meals.reduce((s, m) => s + m.kcal, 0);
+
+  let html = `
+    <div class="summary-strip">
+      <div class="summary-item"><div class="summary-val">${kcal}</div><div class="summary-lbl">EATEN KCAL</div></div>
+      <div class="summary-item"><div class="summary-val">${totalKcal - kcal}</div><div class="summary-lbl">REMAINING</div></div>
+      <div class="summary-item"><div class="summary-val">${p}g</div><div class="summary-lbl">PROTEIN</div></div>
+      <div class="summary-item"><div class="summary-val">${meals.length}</div><div class="summary-lbl">MEALS</div></div>
+    </div>
+    <div class="daily-note">
+      <div class="note-label">TODAY'S NOTE</div>
+      <div class="note-text">${NOTES[currentDay] || ''}</div>
+    </div>
+  `;
+
+  meals.forEach((meal, mi) => {
+    const mealChecked = meal.items.every((_, ii) => checked[`${mi}_${ii}`]);
+    html += `<div class="meal-block ${mealChecked ? 'done' : ''}">
+      <div class="meal-head">
+        <div>
+          <div class="meal-name">${meal.name}</div>
+          <div class="meal-time">${meal.time || ''}</div>
+        </div>
+        ${meal.kcal > 0 ? `<div class="meal-kcal-badge">${meal.kcal} kcal</div>` : ''}
+      </div>
+      <div class="meal-items">`;
+
+    meal.items.forEach((item, ii) => {
+      const isChecked = !!checked[`${mi}_${ii}`];
+      html += `<div class="food-item ${isChecked ? 'checked' : ''}" onclick="toggleItem('${currentDay}', ${mi}, ${ii})">
+        <div class="food-left">
+          <div class="check-box">
+            <svg class="check-mark" viewBox="0 0 10 10" fill="none">
+              <path d="M1.5 5L4 7.5L8.5 2.5" stroke="#0e0f0e" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div>
+            <div class="food-name-text">${item.name}</div>
+            <div class="food-qty-text">${item.qty}</div>
+          </div>
+        </div>
+        ${item.kcal > 0 ? `<div class="food-macros-text">P:${item.p}g C:${item.c}g F:${item.f}g<br>${item.kcal}kcal</div>` : ''}
+      </div>`;
+    });
+
+    html += `</div>
+      <button class="meal-done-btn" onclick="toggleMealDone('${currentDay}', ${mi})">
+        ${mealChecked ? '✓ meal complete — tap to undo' : '→ mark entire meal as done'}
+      </button>
+    </div>`;
+  });
+
+  html += `<button class="reset-btn" onclick="resetDay()">↺ reset today's tracking</button>`;
+  document.getElementById('content').innerHTML = html;
+}
+
+function render() {
+  renderDayNav();
+  renderHeader();
+  renderContent();
+}
+
+function switchDay(day) {
+  currentDay = day;
+  render();
+  window.scrollTo(0, 0);
+}
+
+function resetDay() {
+  if (confirm('Reset all checks for ' + currentDay + '?')) {
+    delete state[currentDay];
+    saveState();
+    render();
+  }
+}
+
+render();
+</script>
+</body>
+</html>
